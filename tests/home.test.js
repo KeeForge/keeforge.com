@@ -124,3 +124,16 @@ test('the iPhone guide is translated for every locale, with the same shape as En
         }
     }
 });
+
+test('every built page has exactly one self-referencing canonical', () => {
+    const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+        e.isDirectory() ? walk(new URL(`${e.name}/`, dir)) : e.name === 'index.html' ? [new URL(e.name, dir)] : []);
+    const pages = walk(siteRoot);
+    assert.ok(pages.length > 40, `found ${pages.length} pages`);
+    for (const file of pages) {
+        const expected = `https://keeforge.com/${file.href.slice(siteRoot.href.length).replace(/index\.html$/, '')}`;
+        const html = readFileSync(file, 'utf8');
+        const canonicals = [...html.matchAll(/rel="canonical" href="([^"]*)"/g)].map((m) => m[1]);
+        assert.deepEqual(canonicals, [expected], expected);
+    }
+});

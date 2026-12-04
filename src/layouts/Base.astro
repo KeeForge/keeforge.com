@@ -33,6 +33,16 @@ const alternates = [
     ...(itPath ? [{ code: 'it', path: itPath }] : []),
     ...(ruPath ? [{ code: 'ru', path: ruPath }] : []),
 ];
+
+// Every page gets a self-referencing canonical, even if it doesn't pass canonicalPath:
+// prefer its own entry among the hreflang alternates, then the URL it is served at.
+const ownPath = (() => {
+    if (canonicalPath) return canonicalPath;
+    const own = alternates.find((a) => a.code.toLowerCase() === lang.toLowerCase());
+    if (own) return own.path;
+    const p = Astro.url.pathname.replace(/index\.html$/, '');
+    return p.endsWith('/') ? p : `${p}/`;
+})();
 ---
 
 <!DOCTYPE html>
@@ -46,8 +56,8 @@ const alternates = [
     <meta property="og:title" content={title}>
     <meta property="og:description" content={description}>
     <meta property="og:type" content={ogType}>
-    {canonicalPath && <link rel="canonical" href={`${SITE}${canonicalPath}`}>}
-    {canonicalPath && <meta property="og:url" content={`${SITE}${canonicalPath}`}>}
+    <link rel="canonical" href={`${SITE}${ownPath}`}>
+    <meta property="og:url" content={`${SITE}${ownPath}`}>
     {publishedTime && <meta property="article:published_time" content={publishedTime}>}
     {alternates.length > 1 && (
         <>
